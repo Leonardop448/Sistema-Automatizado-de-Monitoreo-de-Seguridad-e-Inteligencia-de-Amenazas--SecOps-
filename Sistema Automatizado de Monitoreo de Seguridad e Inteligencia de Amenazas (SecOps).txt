@@ -1,0 +1,92 @@
+🗺️ Arquitectura del Sistema (Cómo viajan los datos)
+Para que el proyecto sea visualmente entendible en tu GitHub, el flujo de datos seguirá este ecosistema modular:
+
+Simulador de Amenazas (Python): Envía eventos sospechosos en formato JSON mediante un Webhook.
+
+Orquestador Central (n8n): Recibe la alerta, extrae los datos clave (como la dirección IP) y gestiona las decisiones.
+
+Analizador de Reputación (Python + API): n8n invoca un script de Python que consulta una API de ciberseguridad para verificar si la IP es peligrosa.
+
+Módulo de Mitigación y Alerta: Si la amenaza es real, n8n dispara una alerta crítica a un canal de comunicación y abre un ticket de incidente de forma automática.
+
+📂 Estructura del Repositorio en GitHub
+Un repositorio profesional debe ser ordenado. Esta es la estructura exacta de carpetas que crearemos en tu GitHub:
+
+Plaintext
+secops-threat-intelligence/
+├── .github/
+│   └── workflows/          # Integración Continua (opcional para más adelante)
+├── src/
+│   ├── simulator.py        # Script que genera y envía los logs falsos de ataque
+│   └── threat_analyzer.py  # Script que se conecta a la API de Inteligencia de Amenazas
+├── n8n/
+│   └── workflow.json       # El flujo exportado de n8n para que cualquiera lo replique
+├── config/
+│   └── .env.example        # Plantilla de variables de entorno (claves de API)
+├── requirements.txt        # Librerías de Python necesarias (requests, pydantic, etc.)
+├── README.md               # La pieza más importante: documentación técnica en inglés
+└── .gitignore              # Para evitar subir credenciales reales al código público
+🛠️ Fase 1: El Corazón de los Datos – El Payload JSON y el Simulador
+Las empresas modernas no manejan texto plano; manejan datos estructurados. Lo primero que vamos a definir es cómo luce una alerta de seguridad real del sistema en formato JSON.
+
+Paso 1: Definir el formato del Log de Seguridad (payload.json)
+Este objeto simula un ataque de "Fuerza Bruta" o un acceso sospechoso detectado por un servidor web:
+
+JSON
+{
+  "event_id": "evt_987654321",
+  "timestamp": "2026-06-16T12:00:00Z",
+  "event_type": "unauthorized_access_attempt",
+  "severity": "medium",
+  "source_ip": "185.220.101.5", 
+  "target_host": "production-db-01",
+  "user_agent": "Mozilla/5.0 (Hydra Bruteforce Tool)",
+  "details": {
+    "attempted_user": "root",
+    "failure_count": 15,
+    "location_hint": "Unknown"
+  }
+}
+Paso 2: Crear el simulador en Python (src/simulator.py)
+Escribiremos un script en Python que tome esa estructura, la arme dinámicamente y la envíe usando la librería requests hacia un Webhook de n8n.
+
+Para darle un nivel de ingeniería alto, utilizaremos Pydantic en Python para asegurar que los datos estén perfectamente validados antes de ser enviados.
+
+🔄 Fase 2: La Orquestación con n8n
+Aquí es donde demuestras tu capacidad de integración. En tu instancia de n8n crearemos un flujo con los siguientes nodos:
+
+Nodo Webhook (Trigger): Escuchará en modo POST. Cuando el script de Python (simulator.py) se ejecute, n8n recibirá el JSON de arriba instantáneamente.
+
+Nodo Code (JavaScript/Python en n8n): Extraerá la source_ip y el event_type del payload.
+
+Nodo HTTP Request (Enriquecimiento): Hará una consulta automática a una API de Inteligencia de Amenazas (usaremos la API gratuita de VirusTotal o AbuseIPDB). Pasaremos la IP del atacante para verificar si está reportada como un nodo malicioso (como un servidor de spam o una IP de la red Tor).
+
+Nodo Switch (Lógica de Negocio): * Si la IP limpia (0 reportes): n8n archiva el log de manera silenciosa en una base de datos o archivo log.
+
+Si la IP es maliciosa (Malicious > 0): Cambia la severidad del evento a CRITICAL y avanza a la fase de mitigación.
+
+🚨 Fase 3: Respuestas Automatizadas (Mitigación)
+Cuando la amenaza es crítica, el sistema debe actuar solo. Añadiremos dos integraciones finales al flujo de n8n:
+
+Notificación Instantánea: Un nodo de Slack o Discord que publique un mensaje formateado usando bloques de texto limpios, alertando al equipo de guardia:
+
+🛑 CRITICAL SECURITY ALERT > Event: Unauthorized Access Attempt (Bruteforce)
+
+Target: production-db-01
+
+Attacker IP: 185.220.101.5 (CONFIRMED MALICIOUS)
+
+Action required: IP block in AWS Security Group.
+
+Gestión de Incidentes: Un nodo de Jira o Trello que cree una tarjeta automática con todos los datos técnicos del JSON para que quede un registro de auditoría (Audit Trail).
+
+📈 ¿Por qué este proyecto te va a hacer destacar?
+Cuando un reclutador de una multinacional vea este repositorio, no verá código de estudiante. Verá un ingeniero que comprende:
+
+Formatos de intercambio de datos empresariales (JSON).
+
+Consumo y manejo de fallos en REST APIs.
+
+Conceptos reales de ciberseguridad operativa (Threat Intelligence).
+
+Automatización moderna sin escribir código espagueti (Orquestación con n8n).
