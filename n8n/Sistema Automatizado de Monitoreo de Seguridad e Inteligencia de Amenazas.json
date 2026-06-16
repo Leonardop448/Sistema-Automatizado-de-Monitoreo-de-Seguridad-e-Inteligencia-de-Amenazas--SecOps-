@@ -1,0 +1,168 @@
+{
+  "name": "Sistema Automatizado de Monitoreo de Seguridad e Inteligencia de Amenazas",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "secops-alert",
+        "options": {
+          "responseCode": {
+            "values": {}
+          }
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [0, 0],
+      "id": "f0ce0b80-4722-40cb-8629-9898f5e09417",
+      "name": "Webhook",
+      "webhookId": "2c0e4a79-f7c7-467b-af55-3524ebcc539c"
+    },
+    {
+      "parameters": {
+        "url": "https://api.abuseipdb.com/api/v2/check",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "ipAddress",
+              "value": "={{ $json.body.source_ip }}"
+            },
+            {
+              "name": "maxAgeInDays",
+              "value": "90"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Key",
+              "value": "YOUR_ABUSEIPDB_API_KEY"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [208, 0],
+      "id": "f664bb6f-728c-49c9-a3c1-14636d6bffb7",
+      "name": "VerificadordeIp"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.data.abuseConfidenceScore }}",
+                    "rightValue": 50,
+                    "operator": {
+                      "type": "number",
+                      "operation": "gte"
+                    },
+                    "id": "76a7006b-19b3-4a24-9059-31c21695dec2"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Verdadero"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [416, 0],
+      "id": "dfe7f969-1632-4f03-842a-70ee45074763",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "=🛑 *CRITICAL SECURITY ALERT* --- 🚨 *Event Type:*{{ $('Webhook').item.json.body.event_type }}  🖥️ *Target Host:* {{ $('Webhook').item.json.body.target_host }} 👤 *Attempted User:* {{ $('Webhook').item.json.body.details.attempted_user }} 🔍 *Threat Intelligence Report (AbuseIPDB):* 🌐 *Attacker IP:* `{{ $json.data.ipAddress }}` 🚩 *Country:* {{ $json.data.countryCode }} 💥 *Abuse Confidence Score:* {{ $json.data.abuseConfidenceScore }}% 📊 *Total Reports:* {{ $json.data.totalReports }}  ⚠️ *Action Required:* Immediate IP block recommended in AWS Security Groups.",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "Markdown"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [624, 0],
+      "id": "e053b4e3-2dbc-4669-a20c-b006ba8b8b91",
+      "name": "Send a text message",
+      "webhookId": "7e89c308-2176-485c-8396-dde6bf9fbfbe",
+      "credentials": {
+        "telegramApi": {
+          "id": "hBvkLOB8YTDZZTaA",
+          "name": "TelegramAnunciosN8N"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "VerificadordeIp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "VerificadordeIp": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "6d2578a5-a0f8-44d2-9901-8cc8f9c56205",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "a458bdd9450d9c33a6a6ad9d631811852f3062d8fd60bb798d265351a155d70b"
+  },
+  "nodeGroups": [],
+  "id": "tiKlkqet7q8AXoyz",
+  "tags": []
+}
