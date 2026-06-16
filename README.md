@@ -39,7 +39,7 @@ secops-threat-intelligence/
 └── requirements.txt        # Dependencias del proyecto Python
 ```
 
-🚀 Instrucciones de Configuración y Despliegue
+## 🚀 Instrucciones de Configuración y Despliegue
 
 Requisitos Previos
 Instancia de n8n activa (local o nube).
@@ -61,7 +61,7 @@ Crea un archivo .env dentro de la carpeta raíz basándote en config/.env.exampl
 
 N8N_WEBHOOK_URL=https://tu-instancia-n8n/webhook-test/secops-alert
 
-Configuración de n8n
+## Configuración de n8n
 
 Crea un nuevo flujo de trabajo en tu panel de n8n.
 
@@ -82,7 +82,8 @@ python src/simulator.py
 
 Verifica que el flujo se ejecute correctamente en n8n y que recibas la notificación estructurada en tu canal de Telegram.
 
-🛡️ Prácticas de Seguridad Aplicadas
+## 🛡️ Prácticas de Seguridad Aplicadas
+
 Variables de Entorno: Uso estricto de .env para asegurar que ningún endpoint, token o credencial real sea expuesto en el código público.
 
 Validación de Datos: Uso de tipos estricto con Pydantic para evitar la inyección de payloads malformados al orquestador.
